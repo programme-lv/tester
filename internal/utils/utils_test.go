@@ -4,6 +4,7 @@ import (
 	"runtime"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -80,5 +81,54 @@ func TestRunIsolateCmdStopsSilentProgram(t *testing.T) {
 	}
 	if data.IsolateStatus == nil || *data.IsolateStatus != "TO" {
 		t.Fatalf("expected status TO, got %v", data.IsolateStatus)
+	}
+}
+
+func TestRunIsolateCmdStopsEndlessOutput(t *testing.T) {
+	isolate.SetDirectMode(true)
+	defer isolate.SetDirectMode(false)
+
+	box, err := isolate.NewBox()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer box.Close()
+
+	cmd, err := box.Command("exec yes", &isolate.Constraints{CpuTimeLimInSec: 20, WallTimeLimInSec: 20})
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := RunIsolateCmd(cmd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Stdout) != MaxStdoutBytes {
+		t.Fatalf("kept %d bytes, want %d", len(data.Stdout), MaxStdoutBytes)
+	}
+	if data.ExitSignal == nil || *data.ExitSignal != int64(syscall.SIGPIPE) {
+		t.Fatalf("expected SIGPIPE, got %v", data.ExitSignal)
+	}
+}
+
+func TestRunIsolateCmdKeepsStartOfStderr(t *testing.T) {
+	isolate.SetDirectMode(true)
+	defer isolate.SetDirectMode(false)
+
+	box, err := isolate.NewBox()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer box.Close()
+
+	cmd, err := box.Command("head -c 3000000 /dev/zero >&2; echo done", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := RunIsolateCmd(cmd, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(data.Stderr) != MaxStderrBytes || data.Stdout != "done\n" || data.ExitCode != 0 {
+		t.Fatalf("stderr %d bytes, stdout %q, exit code %d", len(data.Stderr), data.Stdout, data.ExitCode)
 	}
 }

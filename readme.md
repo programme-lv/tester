@@ -40,6 +40,10 @@ Limits: the solution runs with `cpu_ms` (+0.5 s CPU extra), `ram_kib`, and
 a 20 s wall-clock limit. The interactor has fixed limits: 10 s CPU (+0.5 s),
 1 GiB memory, and the same 20 s wall clock.
 
+Output limits: stdout is cut off at 64 MiB and the program gets a broken pipe,
+so a print left in a loop ends with signal 13 instead of filling the tester's
+memory. Only the first 1 MiB of stderr is kept.
+
 Prerequisites:
 - `isolate` sandbox utility (can run `isolate --cg --init` successfully)
 - A NATS server, or AWS credentials when using the SQS listener

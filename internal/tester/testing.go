@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"strings"
 
 	"github.com/programme-lv/tester/api"
 	"github.com/programme-lv/tester/internal"
@@ -606,7 +605,8 @@ func exchange(l *slog.Logger, interactorProcess, submProcess *isolate.Cmd) (*api
 	submOut := submProcess.Stdout()
 	submErr := submProcess.Stderr()
 
-	var toSolution, fromSolution, solutionStderr, interactorStderr strings.Builder
+	var toSolution, fromSolution utils.OutputBuffer
+	var solutionStderr, interactorStderr []byte
 	var eg errgroup.Group
 	eg.Go(func() error {
 		_, err := io.Copy(io.MultiWriter(submIn, &toSolution), interactorOut)
@@ -627,7 +627,8 @@ func exchange(l *slog.Logger, interactorProcess, submProcess *isolate.Cmd) (*api
 		return nil
 	})
 	eg.Go(func() error {
-		_, err := io.Copy(&interactorStderr, interactorErr)
+		var err error
+		interactorStderr, err = utils.ReadStderr(interactorErr, utils.MaxStderrBytes)
 		if err != nil {
 			l.Error("copy interactor stderr", "error", err)
 		}
@@ -635,7 +636,8 @@ func exchange(l *slog.Logger, interactorProcess, submProcess *isolate.Cmd) (*api
 		return nil
 	})
 	eg.Go(func() error {
-		_, err := io.Copy(&solutionStderr, submErr)
+		var err error
+		solutionStderr, err = utils.ReadStderr(submErr, utils.MaxStderrBytes)
 		if err != nil {
 			l.Error("copy submission stderr", "error", err)
 		}
@@ -658,7 +660,7 @@ func exchange(l *slog.Logger, interactorProcess, submProcess *isolate.Cmd) (*api
 	submData := &api.RuntimeData{
 		Stdin:         toSolution.String(),
 		Stdout:        fromSolution.String(),
-		Stderr:        solutionStderr.String(),
+		Stderr:        string(solutionStderr),
 		ExitCode:      submMetrics.ExitCode,
 		CpuMillis:     submMetrics.CpuMillis,
 		WallMillis:    submMetrics.WallMillis,
@@ -673,7 +675,7 @@ func exchange(l *slog.Logger, interactorProcess, submProcess *isolate.Cmd) (*api
 	interactorData := &api.RuntimeData{
 		Stdin:         fromSolution.String(),
 		Stdout:        toSolution.String(),
-		Stderr:        interactorStderr.String(),
+		Stderr:        string(interactorStderr),
 		ExitCode:      interactorMetrics.ExitCode,
 		CpuMillis:     interactorMetrics.CpuMillis,
 		WallMillis:    interactorMetrics.WallMillis,
