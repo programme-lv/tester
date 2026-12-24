@@ -74,21 +74,25 @@ func directScript(command string, c Constraints) string {
 	return fmt.Sprintf("%s 2>/dev/null; exec /usr/bin/bash -c %q", strings.Join(limits, "; "), command)
 }
 
-func (process *Cmd) waitDirect() (*Metrics, error) {
-	var fired chan struct{}
-	var timer *time.Timer
+// startWallTimer runs from the start of the process, not from Wait, because
+// callers read all output before waiting.
+func (process *Cmd) startWallTimer() {
 	wall := time.Duration(process.Constraints.WallTimeLimInSec * float64(time.Second))
-	if wall > 0 {
-		fired = make(chan struct{})
-		timer = time.AfterFunc(wall, func() {
-			process.timedOut.Store(true)
-			killProcessGroup(process.cmd)
-			close(fired)
-		})
+	if wall <= 0 {
+		return
 	}
+	process.wallFired = make(chan struct{})
+	process.wallTimer = time.AfterFunc(wall, func() {
+		process.timedOut.Store(true)
+		killProcessGroup(process.cmd)
+		close(process.wallFired)
+	})
+}
+
+func (process *Cmd) waitDirect() (*Metrics, error) {
 	err := process.cmd.Wait()
-	if timer != nil && !timer.Stop() {
-		<-fired
+	if process.wallTimer != nil && !process.wallTimer.Stop() {
+		<-process.wallFired
 	}
 	if err != nil {
 		var exitErr *exec.ExitError
