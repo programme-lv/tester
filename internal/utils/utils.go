@@ -31,14 +31,14 @@ func RunIsolateCmd(p *isolate.Cmd, input []byte) (*api.RuntimeData, error) {
 	// read everything from stdout
 	var stdout []byte
 	eg.Go(func() (err error) {
-		stdout, err = io.ReadAll(p.Stdout())
+		stdout, err = ReadStdout(p.Stdout(), MaxStdoutBytes)
 		return err
 	})
 
 	// read everything from stderr
 	var stderr []byte
 	eg.Go(func() (err error) {
-		stderr, err = io.ReadAll(p.Stderr())
+		stderr, err = ReadStderr(p.Stderr(), MaxStderrBytes)
 		return err
 	})
 
