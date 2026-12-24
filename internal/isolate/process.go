@@ -21,6 +21,8 @@ type Cmd struct {
 	direct    bool
 	startedAt time.Time
 	timedOut  atomic.Bool
+	wallTimer *time.Timer
+	wallFired chan struct{}
 }
 
 func (process *Cmd) String() string {
@@ -71,9 +73,16 @@ func (process *Cmd) Start() error {
 	if err != nil {
 		return err
 	}
-	return process.cmd.Start()
+	if err := process.cmd.Start(); err != nil {
+		return err
+	}
+	if process.direct {
+		process.startWallTimer()
+	}
+	return nil
 }
 
+// Wait closes the output pipes. Read them to the end before calling it.
 func (process *Cmd) Wait() (*Metrics, error) {
 	if !process.started {
 		panic("process should be started before waiting")

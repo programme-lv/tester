@@ -21,9 +21,8 @@ func RunIsolateCmd(p *isolate.Cmd, input []byte) (*api.RuntimeData, error) {
 	// write everything to stdin
 	if input != nil {
 		eg.Go(func() error {
-			_, err := io.Copy(p.Stdin(), bytes.NewReader(input))
-			if err != nil {
-			}
+			// A program may exit without reading all of its input.
+			_, _ = io.Copy(p.Stdin(), bytes.NewReader(input))
 			_ = p.Stdin().Close()
 			return nil
 		})
@@ -31,26 +30,28 @@ func RunIsolateCmd(p *isolate.Cmd, input []byte) (*api.RuntimeData, error) {
 
 	// read everything from stdout
 	var stdout []byte
-	eg.Go(func() error {
-		stdout, _ = io.ReadAll(p.Stdout())
-		return nil
+	eg.Go(func() (err error) {
+		stdout, err = io.ReadAll(p.Stdout())
+		return err
 	})
 
 	// read everything from stderr
 	var stderr []byte
-	eg.Go(func() error {
-		stderr, _ = io.ReadAll(p.Stderr())
-		return nil
+	eg.Go(func() (err error) {
+		stderr, err = io.ReadAll(p.Stderr())
+		return err
 	})
 
+	// Wait closes the output pipes as soon as the process exits, so everything
+	// has to be read before it. Otherwise a busy machine loses the end of the
+	// output and a correct solution gets a wrong answer.
+	readErr := eg.Wait()
 	metrics, err := p.Wait()
 	if err != nil {
 		return nil, fmt.Errorf("wait for isolate command: %w", err)
 	}
-
-	err = eg.Wait()
-	if err != nil {
-		return nil, fmt.Errorf("wait for isolate command: %w", err)
+	if readErr != nil {
+		return nil, fmt.Errorf("read output of isolate command: %w", readErr)
 	}
 
 	return &api.RuntimeData{
