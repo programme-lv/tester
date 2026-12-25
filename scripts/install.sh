@@ -15,7 +15,8 @@ echo ""
 #########################
 echo "## Compile and install tester binary..."
 go build -o tester ./cmd/tester
-sudo cp tester /usr/local/bin/
+# install replaces the file, so it also works while the service is running
+sudo install -m 755 tester /usr/local/bin/tester
 echo "Tester binary installed in /usr/local/bin/tester"
 rm tester
 echo ""
