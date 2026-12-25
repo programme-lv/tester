@@ -583,7 +583,7 @@ func (t *Tester) runInteractTest(
 		l.Error("interactor timed out", "test_id", testID)
 	}
 	if outcome == interactorPartial {
-		l.Info("partial interactor score", "test_id", testID, "percent", interactorScorePercent(interactorData))
+		l.Info("partial interactor score", "test_id", testID, "percent", scorePercent(interactorData))
 	}
 	l.Info("test finished", "test_id", testID)
 	gath.FinishTest(int64(testID), submData, interactorData)

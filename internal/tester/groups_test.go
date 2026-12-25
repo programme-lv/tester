@@ -68,6 +68,12 @@ func TestTestFailed(t *testing.T) {
 	if !testFailed(ok, wa, 1000, 1024) {
 		t.Fatal("checker nonzero exit must fail")
 	}
+	if !testFailed(ok, &api.RuntimeData{ExitCode: 50}, 1000, 1024) {
+		t.Fatal("zero percent must fail")
+	}
+	if testFailed(ok, &api.RuntimeData{ExitCode: 100}, 1000, 1024) {
+		t.Fatal("partial score must not fail")
+	}
 	tle := &api.RuntimeData{CpuMillis: 1001}
 	if !testFailed(tle, ok, 1000, 1024) {
 		t.Fatal("cpu over limit must fail")
@@ -123,7 +129,7 @@ func TestClassifyInteractor(t *testing.T) {
 		if outcome != interactorPartial {
 			t.Fatalf("exit %d must be partial, got %v", code, outcome)
 		}
-		if got := interactorScorePercent(chkr); got != percent {
+		if got := scorePercent(chkr); got != percent {
 			t.Fatalf("exit %d must score %d%%, got %d%%", code, percent, got)
 		}
 	}

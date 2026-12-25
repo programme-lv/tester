@@ -28,7 +28,7 @@ func NewTestlibCompiler() *TestlibCompiler {
 	// Use XDG cache directory for compiled checkers and interactors
 	// These are cached compiled binaries that can be regenerated
 	tc := &TestlibCompiler{
-		checkerDir:    xdgDirs.AppCacheDir("tester/checkers"),
+		checkerDir:    xdgDirs.AppCacheDir("tester/checkers-v2"),
 		interactorDir: xdgDirs.AppCacheDir("tester/interactors-v2"),
 	}
 
@@ -96,7 +96,7 @@ func (tc *TestlibCompiler) CompileInteractor(sourceCode string, testlibHeaderStr
 		return os.ReadFile(compiledPath)
 	}
 
-	compiled, runData, err := compile(sourceCode, testlibHeaderStr, interactorCompileCmd)
+	compiled, runData, err := compile(sourceCode, testlibHeaderStr, compileCmd)
 	if err != nil {
 		return nil, fmt.Errorf("failed to compile interactor: %w", err)
 	}
@@ -136,8 +136,9 @@ func getStringSha256(input string) string {
 }
 
 const srcCodeFname = "checker.cpp"
-const compileCmd = "g++ -std=c++17 -o checker checker.cpp -I . -I /usr/include"
-const interactorCompileCmd = "g++ -std=c++17 -DPC_BASE_EXIT_CODE=50 -o checker checker.cpp -I . -I /usr/include"
+
+// PC_BASE_EXIT_CODE makes testlib's _pc(p) exit with 50+p.
+const compileCmd = "g++ -std=c++17 -DPC_BASE_EXIT_CODE=50 -o checker checker.cpp -I . -I /usr/include"
 const compiledFname = "checker"
 
 func compile(code string, testlibHeaderStr string, cmd string) (compiled []byte, runData *api.RuntimeData, err error) {
