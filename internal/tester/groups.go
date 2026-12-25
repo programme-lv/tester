@@ -59,10 +59,7 @@ func testFailed(subm, chkr *api.RuntimeData, cpuMs, ramKiB int32) bool {
 	if submissionFailed(subm, cpuMs, ramKiB, true) {
 		return true
 	}
-	if chkr == nil || chkr.ExitCode != 0 {
-		return true
-	}
-	return false
+	return scorePercent(chkr) == 0
 }
 
 // submissionFailed applies the solution's resource limits and termination
@@ -140,10 +137,10 @@ func classifyInteractor(chkr *api.RuntimeData) (interactorOutcome, string) {
 	}
 }
 
-// interactorScorePercent maps the interactor's exit status to a test
-// percentage. Testlib interactors are compiled with PC_BASE_EXIT_CODE=50,
-// so _pc(p) exits with 50+p.
-func interactorScorePercent(chkr *api.RuntimeData) int {
+// scorePercent maps the exit status of a checker or an interactor to a test
+// percentage. Both are compiled with PC_BASE_EXIT_CODE=50, so _pc(p) exits
+// with 50+p.
+func scorePercent(chkr *api.RuntimeData) int {
 	if chkr == nil {
 		return 0
 	}

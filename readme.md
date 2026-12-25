@@ -5,11 +5,17 @@ Based on great work on untrusted program sandboxing at https://github.com/ioi/is
 Tester receives jobs through Core NATS or the legacy AWS SQS listener.
 Jobs are specified in JSON format (`api.ExecReq`).
 Optional `groups` is a list of scoring units, each a list of 1-based test IDs.
-If a test fails (WA/TLE/MLE/RE), later tests whose every group already has a failure are skipped and reported as `test_ignore` instead of being executed.
+If a test earns nothing (WA/TLE/MLE/RE), later tests whose every group already has a failure are skipped and reported as `test_ignore` instead of being executed.
 Omitted or empty `groups` runs every test.
 The tester does not assign scores.
 
 The NATS listener can retrieve cache-missing test files through the submitting backend; see [docs/nats-test-files.md](docs/nats-test-files.md).
+
+## Checkers
+
+Checkers are testlib programs, compiled with `PC_BASE_EXIT_CODE=50`. Exit 0
+accepts the output and exit 51-150 gives `exit - 50` percent for the test
+(testlib `_pc(p)`). Any other exit code rejects the output.
 
 ## Interactive tasks
 
