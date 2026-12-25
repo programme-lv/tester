@@ -205,6 +205,9 @@ func cmdListenNATS(natsURL, subject, queue string) {
 	nc, err := nats.Connect(
 		natsURL,
 		nats.MaxReconnects(-1),
+		// Cloudflare closes a WebSocket that is idle for 100 seconds, and the
+		// default ping interval is 2 minutes.
+		nats.PingInterval(30*time.Second),
 		nats.DisconnectErrHandler(func(_ *nats.Conn, err error) {
 			log.Printf("disconnected from NATS: %v; reconnecting", err)
 		}),
